@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>International leaders: charts + stories</title>
+<script src="lightweight-charts.js"></script>
+<style>
+:root{--bg:#0b0e13;--p:#11161e;--p2:#19202b;--bd:#232c39;--t:#dfe5ee;--m:#8693a5;--ac:#4aa3ff;--up:#22c55e;--dn:#ef4444;--gold:#e3b341}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:290px minmax(0,1fr) 400px;height:100vh;height:100dvh;overflow:hidden}
+button,select,input{font:inherit;color:var(--t);background:var(--p2);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;min-width:0}
+button{cursor:pointer}button.on{background:var(--ac);border-color:var(--ac);color:#04101f;font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#left{border-right:1px solid var(--bd);background:var(--p);display:flex;flex-direction:column;min-height:0}
+#ctl{padding:10px;border-bottom:1px solid var(--bd);display:grid;gap:6px;grid-template-columns:1fr 1fr}
+#ctl h1{font-size:14px;margin:0;grid-column:1/-1}#ctl h1 small{display:block;color:var(--m);font-weight:400;font-size:11px}
+#q,#fg{grid-column:1/-1}
+#list{overflow-y:auto;flex:1;min-height:0}
+.r{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:7px 10px}
+.r:hover{background:var(--p2)}.r.on{color:var(--t);font-weight:400;background:#16283c;box-shadow:inset 3px 0 var(--ac)}
+.r b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.r small{color:var(--m);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.r .v{text-align:right;font-variant-numeric:tabular-nums}
+.s{width:28px;height:24px;border-radius:5px;display:grid;place-items:center;font-weight:700;background:var(--p2);color:var(--m)}
+.s.hi{background:var(--gold);color:#1b1400}.s.mid{background:#4a3d18;color:#f3d27a}
+.up{color:var(--up)}.dn{color:var(--dn)}
+#mid{display:flex;flex-direction:column;min-width:0;min-height:0}
+#hd{padding:8px 12px;border-bottom:1px solid var(--bd);display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
+#hd h2{font-size:16px;margin:0}#hd .x b.up{color:var(--up)}#hd .x b.dn{color:var(--dn)}#hd .x{color:var(--m)}#hd .x b{color:var(--t);font-weight:600}#hd .sp{flex:1}
+#ch{flex:1;min-height:0;position:relative}#lg{position:absolute;z-index:3;left:10px;top:8px;font-size:11.5px;color:var(--m);pointer-events:none;font-variant-numeric:tabular-nums}
+#lg i{font-style:normal;margin-right:9px}
+#msg{position:absolute;inset:0;display:none;place-items:center;color:var(--m);z-index:2}
+#right{border-left:1px solid var(--bd);background:var(--p);overflow-y:auto;padding:14px 16px 28px}
+#right h3{font-size:11px;letter-spacing:.04em;color:var(--m);margin:16px 0 4px;font-weight:600}
+#right p{margin:0;overflow-wrap:anywhere}#right .st{font-size:14px;line-height:1.55}
+.top{display:flex;gap:10px;align-items:center}.top .s{width:44px;height:38px;font-size:19px;flex:none}
+#right ul{margin:0;padding-left:16px}#right li{margin-bottom:6px}a{color:#8fc1ee}
+.src a{display:block;margin-bottom:3px}.ft{margin-top:22px;padding-top:10px;border-top:1px solid var(--bd);color:var(--m);font-size:11px}
+#nav{display:none}
+@media(max-width:1150px){body{grid-template-columns:240px minmax(0,1fr) 330px}}
+@media(max-width:820px){
+ body{display:block;height:auto;overflow:auto}
+ #left{border:0}#list{max-height:34vh}#mid{height:62vh;height:62dvh}#right{border:0;overflow:visible;padding-bottom:80px}
+ #nav{display:flex;gap:8px;position:fixed;bottom:0;left:0;right:0;padding:8px 12px;background:var(--p);border-top:1px solid var(--bd);z-index:9}#nav button{flex:1;padding:10px}
+ input,select{font-size:16px}}
+</style></head><body>
+<aside id="left"><div id="ctl">
+<h1>International leaders<small id="sub">Loading…</small></h1>
+<input id="q" type="search" placeholder="Search name, ticker or story" aria-label="Search">
+<select id="fg" aria-label="Theme group"></select>
+<select id="fm" aria-label="Market"></select>
+<select id="so" aria-label="Sort by"><option value="s">Story score</option><option value="m1">1-month move</option><option value="m3">3-month move</option><option value="m6">6-month move</option><option value="dv">Dollar volume</option></select>
+</div><div id="list"></div></aside>
+<main id="mid"><div id="hd"></div><div id="ch"><div id="lg"></div><div id="msg"></div></div></main>
+<aside id="right"></aside>
+<div id="nav"><button id="pv">← Previous</button><button id="nx">Next →</button></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=v=>v==null?'–':(v>0?'+':'')+Math.round(v)+'%',cl=v=>v==null?'':v>=0?'up':'dn',mdy=d=>d.slice(5,7)+'-'+d.slice(8,10)+'-'+d.slice(0,4);
+const big=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(0)+'M':Math.round(v/1e3)+'K';
+const fp=v=>v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=100?v.toFixed(1):v.toFixed(2);
+const sc=s=>'<span class="s '+(s>=8?'hi':s>=6?'mid':'')+'">'+s+'</span>';
+const MA=[['EMA 10',10,'e','#ff3df2'],['EMA 20',20,'e','#ffe600'],['SMA 50',50,'s','#ff3b30'],['SMA 200',200,'s','#4b6bff']];
+let D,view=[],cur=null,bars=[],tf='D',lg=false,cache={},ma=[],seq=0;
+const C=LightweightCharts.createChart($('ch'),{layout:{backgroundColor:'#0b0e13',textColor:'#8693a5'},grid:{vertLines:{visible:false},horzLines:{color:'#151b24'}},rightPriceScale:{borderColor:'#232c39',scaleMargins:{top:.07,bottom:.22}},timeScale:{borderColor:'#232c39',rightOffset:4},crosshair:{mode:0}});
+const K=C.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444',borderVisible:false});
+const V=C.addHistogramSeries({priceScaleId:'',priceFormat:{type:'volume'},scaleMargins:{top:.84,bottom:0},lastValueVisible:false,priceLineVisible:false});
+const L=MA.map(m=>C.addLineSeries({color:m[3],lineWidth:2,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false}));
+new ResizeObserver(()=>C.resize($('ch').clientWidth,$('ch').clientHeight)).observe($('ch'));
+const load=n=>cache[n]||(cache[n]=fetch('bars/'+n+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[n];throw e}));
+function weekly(b){const o=[];let k;for(const x of b){const t=new Date(x[0]+'T00:00Z');t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7);const w=t.toISOString().slice(0,10);
+ if(w!==k){o.push([x[0],x[1],x[2],x[3],x[4],x[5]*x[4],w]);k=w}else{const p=o[o.length-1];p[2]=Math.max(p[2],x[2]);p[3]=Math.min(p[3],x[3]);p[4]=x[4];p[5]+=x[5]*x[4]}}
+ return o.map(p=>[p[6],p[1],p[2],p[3],p[4],p[5]/p[4]])}
+function avg(b,n,t){const o=[];let e=0,s=0;b.forEach((x,i)=>{s+=x[4];if(i>=n)s-=b[i-n][4];e=i<n?s/(i+1):e+(x[4]-e)*2/(n+1);if(i>=n-1)o.push({time:x[0],value:t==='e'?e:s/n})});return o}
+function draw(){const b=tf==='W'?weekly(bars):bars,p=b[b.length-1][4],d=p>=1000?0:p>=100?1:p>=1?2:4;
+ K.applyOptions({priceFormat:{type:'price',precision:d,minMove:1/10**d}});
+ K.setData(b.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]})));
+ V.setData(b.map(x=>({time:x[0],value:x[5]*x[4],color:x[4]>=x[1]?'#22c55e55':'#ef444455'})));
+ ma=MA.map((m,i)=>{const a=avg(b,m[1],m[2]);L[i].setData(a);return a});
+ C.priceScale('right').applyOptions({mode:lg?1:0,autoScale:true});
+ const w=innerWidth<820?90:180;C.timeScale().setVisibleLogicalRange({from:Math.max(0,b.length-w),to:b.length+4});C._b=b;leg()}
+function leg(t){const b=C._b;if(!b)return;let i=t?b.findIndex(x=>x[0]===t):b.length-1;if(i<0)i=b.length-1;const x=b[i],c=i?(x[4]/b[i-1][4]-1)*100:0;
+ $('lg').innerHTML='<div><i>'+mdy(x[0])+'</i><i>O '+fp(x[1])+'</i><i>H '+fp(x[2])+'</i><i>L '+fp(x[3])+'</i><i>C '+fp(x[4])+'</i><i class="'+cl(c)+'">'+(c>0?'+':'')+c.toFixed(1)+'%</i><i>$Vol '+big(x[5]*x[4])+' USD</i></div><div>'+MA.map(m=>'<i style="color:'+m[3]+'">'+m[0]+'</i>').join('')+'</div>'}
+C.subscribeCrosshairMove(p=>{const t=p&&p.time;leg(t?(typeof t==='string'?t:t.year+'-'+String(t.month).padStart(2,'0')+'-'+String(t.day).padStart(2,'0')):null)});
+function head(r){$('hd').innerHTML='<h2>'+esc(r.co)+'</h2><span class="x">'+esc(r.tv)+' · '+esc(r.mk)+'</span><span class="x"><b>'+fp(r.px)+'</b> '+esc(r.cur)+'</span>'+
+ [['1m',r.m1],['3m',r.m3],['6m',r.m6]].map(a=>'<span class="x">'+a[0]+' <b class="'+cl(a[1])+'">'+pc(a[1])+'</b></span>').join('')+
+ '<span class="x">Daily range <b>'+r.adr+'%</b></span><span class="x">$Vol <b>$'+big(r.dv*1e6)+'</b> a day</span><span class="sp"></span><span><button data-tf="D">Daily</button> <button data-tf="W">Weekly</button> <button id="lgb">Log</button></span>';
+ $('hd').querySelectorAll('[data-tf]').forEach(b=>{b.classList.toggle('on',b.dataset.tf===tf);b.onclick=()=>{tf=b.dataset.tf;head(r);if(bars.length)draw()}});
+ $('lgb').classList.toggle('on',lg);$('lgb').onclick=()=>{lg=!lg;head(r);if(bars.length)draw()}}
+function side(r){const g=D.groups[r.g],h=(t,b)=>b?'<h3>'+t+'</h3>'+b:'',p=x=>x?'<p>'+esc(x)+'</p>':'';
+ $('right').innerHTML='<div class="top">'+sc(r.s)+'<div><b>Story score '+r.s+' of 10</b><br>'+esc(r.why)+'</div></div>'+
+ h('Theme'+(r.role?' · '+r.role+' in it':''),p(r.theme))+h('Story','<p class="st">'+esc(r.story)+'</p>')+h('What it does',p(r.id))+
+ (g?h('Group · '+esc(g.group),'<p>'+esc(g.driver)+'. Typical member: <span class="'+cl(g.m1)+'">'+pc(g.m1)+'</span> in 1 month, <span class="'+cl(g.m3)+'">'+pc(g.m3)+'</span> in 3.</p>'):'')+
+ h('Pushback',p(r.push))+h('What happened',r.ev.length?'<ul>'+r.ev.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>':'')+h('Next catalyst',p(r.next))+
+ h('Sources',r.src.length?'<div class="src">'+r.src.map(s=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(s[1])+'">'+mdy(s[0])+' '+esc(s[1].split('/')[2].replace(/^www\./,''))+'</a>').join('')+'</div>':'')+
+ '<p style="margin-top:14px"><a target="_blank" rel="noopener noreferrer" href="https://www.tradingview.com/chart/?symbol='+encodeURIComponent(r.tv)+'">Open live chart on TradingView</a></p>'+
+ '<div class="ft">Prices through '+mdy(D.day)+'; this page does not update live. Stories and scores were written by AI from web sources and can be wrong: check the sources. Not investment advice.<br>Charts: <a target="_blank" rel="noopener noreferrer" href="https://www.tradingview.com/">TradingView Lightweight Charts</a></div>';
+ $('right').scrollTop=0}
+async function pick(r,scroll){if(!r)return;cur=r;const me=++seq;history.replaceState(null,'','#'+encodeURIComponent(r.tv));
+ document.querySelectorAll('.r').forEach(e=>{const on=+e.dataset.n===r.n;e.classList.toggle('on',on);if(on&&scroll)e.scrollIntoView({block:'nearest'})});
+ head(r);side(r);
+ try{const b=await load(r.n);if(me!==seq)return;$('msg').style.display='none';bars=b;draw();const i=view.indexOf(r);[1,2,-1].forEach(k=>view[i+k]&&load(view[i+k].n).catch(()=>{}))}
+ catch(e){if(me!==seq)return;bars=[];K.setData([]);V.setData([]);L.forEach(l=>l.setData([]));C._b=null;$('lg').innerHTML='';$('msg').textContent='The chart did not load. Check your connection and pick the name again.';$('msg').style.display='grid'}}
+function list(){const q=$('q').value.trim().toLowerCase(),g=$('fg').value,m=$('fm').value,k=$('so').value;
+ view=D.rows.filter(r=>(g===''||r.g===+g)&&(!m||r.mk===m)&&(!q||(r.co+' '+r.tv+' '+r.theme+' '+r.story+' '+r.id+' '+(D.groups[r.g]||{}).group).toLowerCase().includes(q))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9)||b.dv-a.dv);
+ $('list').innerHTML=view.map(r=>'<button class="r'+(cur===r?' on':'')+'" data-n="'+r.n+'">'+sc(r.s)+'<span><b>'+esc(r.co)+'</b><small>'+esc(r.tv.split(':')[1])+' · '+esc(D.groups[r.g]?D.groups[r.g].group:r.mk)+'</small></span><span class="v">'+(k==='dv'?'$'+big(r.dv*1e6):'<span class="'+cl(r[k==='s'?'m1':k])+'">'+pc(r[k==='s'?'m1':k])+'</span>')+'</span></button>').join('')||'<p style="padding:14px;color:var(--m)">No names match. Clear the search or a filter.</p>';
+ $('sub').textContent=view.length+' of '+D.rows.length+' stocks · prices through '+mdy(D.day)}
+const step=k=>{const i=view.indexOf(cur);pick(view[i<0?0:Math.min(view.length-1,Math.max(0,i+k))],true)};
+$('list').onclick=e=>{const b=e.target.closest('.r');if(b)pick(D.rows[+b.dataset.n])};
+$('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(/SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}});
+$('q').oninput=list;['fg','fm','so'].forEach(i=>$(i).onchange=list);
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;
+ $('fg').innerHTML='<option value="">All theme groups</option>'+d.groups.map((g,i)=>'<option value="'+i+'">'+esc(g.group)+' ('+d.rows.filter(r=>r.g===i).length+')</option>').join('');
+ const mk={};d.rows.forEach(r=>mk[r.mk]=(mk[r.mk]||0)+1);$('fm').innerHTML='<option value="">All markets</option>'+Object.entries(mk).sort((a,b)=>b[1]-a[1]).map(m=>'<option value="'+esc(m[0])+'">'+esc(m[0])+' ('+m[1]+')</option>').join('');
+ list();const h=decodeURIComponent(location.hash.slice(1));pick(d.rows.find(r=>r.tv===h)||view[0],true)}).catch(()=>{$('sub').textContent='The list did not load. Reload the page.'});
+</script></body></html>
