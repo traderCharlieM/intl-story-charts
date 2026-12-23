@@ -5,6 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + Math.round(v) + '%', cl = v => v == null ? '' : v >= 0 ? 'up' : 'down';
 const mdy = d => d.slice(5, 7) + '-' + d.slice(8, 10) + '-' + d.slice(0, 4);
 const fmtVol = v => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(2) + 'K' : String(Math.round(v));
+const fmtMc = v => !v ? '–' : v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : '$' + Math.round(v / 1e6) + 'M';
 const fmtPx = v => v.toFixed(2), px = v => v.toFixed(v >= 1 ? 2 : 4);
 const OP = 1, HI = 2, LO = 3, CL = 4, UV = 5, SH = 6;            // bar = [date, open, high, low, close, USD volume, shares]
 
@@ -181,7 +182,7 @@ function info() {
   const xs = w.map(dvol); let dv = xs.slice(0, 10).reduce((s, q) => s + q, 0) / Math.min(10, xs.length); for (const q of xs.slice(10)) dv = q * 2 / 11 + dv * 9 / 11;
   const it = (l, v, c) => '<div><span>' + l + '</span><b class="' + (c || '') + '">' + v + '</b></div>';
   $('info').innerHTML = it('Date:', x[0], 'date') + it('Change:', (x[CL] < 1 ? d.toFixed(4) : fmtPx(d)) + ' (' + (d / p * 100).toFixed(2) + '%)', d >= 0 ? 'up' : 'down') + it('O:', px(x[OP])) + it('H:', px(x[HI])) + it('L:', px(x[LO])) + it('C:', px(x[CL])) +
-    it('Vol:', fmtVol(x[SH]), 'vol') + it('$Vol:', fmtVol(x[CL] * x[UV]), 'vol') + it('ADR:', adr.toFixed(2) + '%') + it('A×$V:', fmtVol(adr * dv), 'vol');
+    it('Vol:', fmtVol(x[SH]), 'vol') + it('$Vol:', fmtVol(x[CL] * x[UV]), 'vol') + it('ADR:', adr.toFixed(2) + '%') + it('A×$V:', fmtVol(adr * dv), 'vol') + it('MC:', i === B.length - 1 ? fmtMc(cur.mc) : '–');
 }
 const ds = t => !t ? null : typeof t === 'string' ? t : t.year + '-' + String(t.month).padStart(2, '0') + '-' + String(t.day).padStart(2, '0');
 chart.subscribeCrosshairMove(p => { hover = p && p.point ? ds(p.time) : null; hx = p && p.point && p.time ? chart.timeScale().timeToCoordinate(p.time) : null; hy = p && p.point ? p.point.y : null; info(); rsDraw(); });
@@ -198,7 +199,7 @@ const link = (u, t) => '<a target="_blank" rel="noopener noreferrer nofollow" hr
 function side(r) {
   const gr = D.groups[r.g], sec = (t, b) => b ? '<section><h3>' + esc(t) + '</h3>' + b + '</section>' : '', p = x => x ? '<p>' + esc(x) + '</p>' : '';
   $('right').innerHTML = '<div class="l1"><b class="sym">' + esc(r.sym) + '</b><span class="co">' + esc(r.co) + '</span>' + badge(r.s) + '</div><p class="why">Story ' + r.s + '/10: ' + esc(r.why) + '</p>' +
-    '<p class="nums">#' + (r.n + 1) + ' in the scan · 20d <span class="' + cl(r.m1) + '">' + pc(r.m1) + '</span> · 60d <span class="' + cl(r.m3) + '">' + pc(r.m3) + '</span> · 120d <span class="' + cl(r.m6) + '">' + pc(r.m6) + '</span> · ADR ' + r.adr + '% · $Vol $' + r.dv.toLocaleString('en-US') + 'M' + '</p>' +
+    '<p class="nums">#' + (r.n + 1) + ' in the scan · 20d <span class="' + cl(r.m1) + '">' + pc(r.m1) + '</span> · 60d <span class="' + cl(r.m3) + '">' + pc(r.m3) + '</span> · 120d <span class="' + cl(r.m6) + '">' + pc(r.m6) + '</span> · ADR ' + r.adr + '% · $Vol $' + r.dv.toLocaleString('en-US') + 'M · MCap ' + fmtMc(r.mc) + (r.mc ? ' · $Vol/MCap ' + (r.dv * 1e8 / r.mc).toFixed(1) + '%' : '') + '</p>' +
     sec('Theme' + (r.role ? ' · ' + r.role + ' in it' : ''), p(r.theme)) + sec('Story', p(r.story)) + sec('What it does', p(r.id)) + (gr ? sec('Group in this list', p(gr.group + ': ' + gr.driver)) : '') + sec('Pushback', p(r.push)) +
     sec('What happened', r.ev.map(p).join('')) + sec('Next catalyst', p(r.next)) + sec('Sources', r.src.map(s => '<p>' + link(s[1], mdy(s[0]) + ' ' + s[1].split('/')[2].replace(/^www\./, '')) + '</p>').join('')) +
     '<p class="ft">' + link('https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r.tv), 'Open live chart on TradingView') + '<br>Prices through ' + mdy(D.day) + '; this page does not update live. Stories and scores were written by AI from web sources and can be wrong. Not investment advice. Charts: ' + link('https://www.tradingview.com/', 'TradingView Lightweight Charts') + '</p>';
@@ -215,7 +216,7 @@ function list() {
   const q = $('q').value.trim().toLowerCase(), gv = $('fg').value, m = $('fm').value, k = $('so').value;
   view = D.rows.filter(r => (gv === '' || r.g === +gv) && (!m || r.mk === m) && (!q || [r.co, r.tv, r.sym, r.theme, r.story, r.id, (D.groups[r.g] || {}).group].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => k === 'n' ? a.n - b.n : (b[k] ?? -1e9) - (a[k] ?? -1e9) || a.n - b.n);
-  $('list').innerHTML = view.map(r => '<button class="r' + (cur === r ? ' on' : '') + '" data-n="' + r.n + '"><span class="n">' + (r.n + 1) + '</span><span class="m"><span class="l1"><b class="sym">' + esc(r.sym) + '</b><span class="co">' + esc(r.co) + '</span></span><span class="l1">' + badge(r.s) + '<i class="bg g">' + esc(r.mk) + '</i><i class="bg g gr">' + esc(D.groups[r.g] ? D.groups[r.g].group : '') + '</i></span></span><span class="v ' + cl(r[/^m/.test(k) ? k : 'm1']) + '">' + pc(r[/^m/.test(k) ? k : 'm1']) + '</span></button>').join('') || '<p class="none">No names match. Clear the search or a filter.</p>';
+  $('list').innerHTML = view.map(r => '<button class="r' + (cur === r ? ' on' : '') + '" data-n="' + r.n + '"><span class="n">' + (r.n + 1) + '</span><span class="m"><span class="l1"><b class="sym">' + esc(r.sym) + '</b><span class="co">' + esc(r.co) + '</span></span><span class="l1">' + badge(r.s) + '<i class="bg g">' + esc(r.mk) + '</i><i class="bg g gr">' + esc(D.groups[r.g] ? D.groups[r.g].group : '') + '</i></span></span><span class="v ' + (k === 'mc' ? '' : cl(r[/^m\d/.test(k) ? k : 'm1'])) + '">' + (k === 'mc' ? fmtMc(r.mc) : pc(r[/^m\d/.test(k) ? k : 'm1'])) + '</span></button>').join('') || '<p class="none">No names match. Clear the search or a filter.</p>';
   $('sub').textContent = view.length + ' of ' + D.rows.length + ' · prices through ' + mdy(D.day);
 }
 const step = k => { const i = view.indexOf(cur); pick(view[i < 0 ? 0 : Math.min(view.length - 1, Math.max(0, i + k))], true); };
